@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Find first names with similar social associations in Turkey and the United States.">
+  <title>namefeel · US and Turkish name matches</title>
+  <style>
+    @font-face {
+      font-family: Lato;
+      src: local('Lato Regular'), local('Lato-Regular'), url('./fonts/home-lato-regular.woff2') format('woff2');
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: Lato;
+      src: local('Lato Bold'), local('Lato-Bold'), url('./fonts/home-lato-bold.woff2') format('woff2');
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: 'namefeel sans';
+      src: url('./fonts/namefeel-sans-regular.woff2') format('woff2');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'namefeel sans';
+      src: url('./fonts/namefeel-sans-bold.woff2') format('woff2');
+      font-weight: 700;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light;
+      --paper: #fff;
+      --ink: #000;
+      --muted: #6d6e71;
+      --line: #e0e0e0;
+      --control-line: #a9a9ab;
+      --surface: #f5f5f5;
+      --accent: #c41230;
+      --rule: #c41230;
+      --highlight: #fdb515;
+      --on-accent: #fff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      box-sizing: content-box;
+      max-width: 60em;
+      margin: auto;
+      padding: 1em;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1em Lato, 'namefeel sans', Verdana, Helvetica, sans-serif;
+    }
+    .tool-title, .language-switch { display: flex; align-items: center; gap: .35rem; }
+    .tool-title { justify-content: space-between; margin-bottom: .55rem; }
+    .tool-title h2 { margin: 0; }
+    h1 { margin-bottom: .25em; padding-bottom: .25em; border-bottom: 2px solid var(--rule); }
+    nav > ul {
+      text-align: justify;
+      margin: 0 0 1em;
+      padding: 0;
+      width: calc(100% - 1em);
+      list-style: none;
+      font-weight: bold;
+      font-size: 110%;
+    }
+    nav > ul > li { display: inline-block; margin: 0 1em .5em 0; }
+    h2 { font-size: 125%; }
+    a { color: var(--accent); text-decoration: none; }
+    a:focus, a:hover, a:active { color: var(--highlight); text-decoration: none; }
+    header h1 a:not(:focus, :hover, :active) { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .intro { margin: 0 0 1.2rem; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .search-panel {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: end;
+      gap: .85rem 1rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: .25rem;
+      background: var(--surface);
+    }
+    .label, legend { display: block; margin-bottom: .3rem; padding: 0; font-weight: 700; }
+    fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .country-options { display: flex; }
+    .country-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .country-options label,
+    .name-field input, select,
+    .submit, .language-switch button {
+      min-height: 2.75rem;
+      padding: .45rem .75rem;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--control-line);
+      border-radius: .25rem;
+    }
+    .country-options label { display: grid; place-items: center; cursor: pointer; }
+    .country-options label + input + label { margin-inline-start: .3rem; }
+    .country-options input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .country-options input:checked + label,
+    .submit, .language-switch button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--on-accent);
+      background: var(--accent);
+      font-weight: 700;
+    }
+    .name-field { min-width: 0; position: relative; }
+    .name-field input, select { width: 100%; }
+    .sex-field { grid-column: 2; }
+    .submit { grid-column: 3; grid-row: 1; }
+    .suggestions {
+      position: absolute;
+      z-index: 2;
+      top: 100%;
+      inset-inline: 0;
+      margin: .3rem 0 0;
+      padding: .25rem;
+      overflow: auto;
+      max-height: 22rem;
+      list-style: none;
+      background: var(--paper);
+      border: 1px solid var(--control-line);
+      border-radius: .25rem;
+    }
+    .suggestions li { padding: .42rem .55rem; cursor: pointer; }
+    .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--surface); color: var(--accent); }
+    .results { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .status { color: var(--muted); }
+    .status:empty { display: none; }
+    .cards { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+    .match-name {
+      padding: .42rem .75rem;
+      border-left: 2px solid var(--rule);
+      background: var(--surface);
+      font-weight: 700;
+      font-size: 1.15rem;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+    .spelling-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .spelling-list button {
+      padding: .35rem .65rem;
+      color: var(--accent);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: .25rem;
+    }
+    #explanations { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    .explanation + .explanation, .planned {
+      border-top: 1px solid var(--line);
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+    }
+    .explanation p { max-width: 72ch; margin: 0 0 1rem 1rem; }
+    @media (max-width: 38rem) {
+      .search-panel { grid-template-columns: minmax(0, 1fr) auto; padding: .75rem; gap: .7rem; }
+      .search-panel fieldset { grid-column: 1 / -1; }
+      .name-field, .sex-field { grid-column: 1; }
+      .submit { grid-column: 2; grid-row: 2; }
+      .explanation p { margin-inline-start: 0; }
+    }
+  </style>
+</head>
+<body id="top">
+  <header>
+    <h1><a href="https://gunkaynar.com/">Gün Kaynar</a></h1>
+    <nav aria-label="gunkaynar.com">
+      <ul>
+        <li><a href="https://gunkaynar.com/#news">News</a></li>
+        <li><a href="https://gunkaynar.com/#blog">Blog Posts</a></li>
+        <li><a href="https://gunkaynar.com/#publications">Publications</a></li>
+        <li><a href="https://gunkaynar.com/#teaching">Teaching</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <div class="tool-title">
+      <h2>namefeel</h2>
+      <div class="language-switch" role="group" data-aria="language" aria-label="Page language">
+        <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+        <button type="button" data-language="tr" lang="tr" aria-label="Türkçe" aria-pressed="false">TR</button>
+      </div>
+    </div>
+    <p class="intro" data-text="intro">Explore how first names are perceived in the United States and Turkey.</p>
+    <form id="search" class="search-panel" data-aria="search" aria-label="Find name matches" novalidate>
+      <fieldset>
+        <legend data-text="countryLabel">Name is from</legend>
+        <div class="country-options">
+          <input type="radio" name="country" id="country-tr" value="TR" checked>
+          <label for="country-tr" data-text="tr">Turkey</label>
+          <input type="radio" name="country" id="country-us" value="US">
+          <label for="country-us" data-text="us">US</label>
+        </div>
+      </fieldset>
+      <div class="name-field">
+        <label class="label" for="name" data-text="firstName">First name</label>
+        <input id="name" name="name" type="text" placeholder="e.g. Mehmet"
+          autocomplete="off" spellcheck="false" maxlength="80" role="combobox"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+        <ul id="suggestions" class="suggestions" role="listbox" data-aria="suggestions" aria-label="Name suggestions" hidden></ul>
+      </div>
+      <button id="submit" class="submit" type="submit" data-text="find" disabled>Find matches</button>
+      <div id="sex-field" class="sex-field" hidden>
+        <label class="label" for="sex" data-text="matchFor">Match for</label>
+        <select id="sex" name="sex"></select>
+      </div>
+    </form>
+    <section class="results" aria-labelledby="result-title">
+      <div class="results-heading" id="result-heading" hidden>
+        <h2 id="result-title" data-text="matches">Matches</h2>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Loading name data…</p>
+      <div id="spelling-list" class="spelling-list" hidden></div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <div id="explanations">
+      <div data-explanation-copy="en" lang="en">
+        <section class="explanation" id="how-it-works" aria-labelledby="how-it-works-title">
+          <h2 id="how-it-works-title">How it works</h2>
+          <p>namefeel finds the name in the other country that holds the same social position: a name that would leave a similar impression on people there. It doesn't look at what a name means, where it comes from, how it sounds or how it's spelled.</p>
+          <p>AI language models rated each name on how it's usually perceived in its own country. Popularity and timing came from official records: the US Social Security Administration's baby-name data, and Turkey's NVİ and TÜİK name lists. names-dataset and Wikidata also helped build the Turkish name list. A name's matches are the names in the other country with the closest ratings and descriptions.</p>
+        </section>
+        <section class="explanation" id="just-for-fun" aria-labelledby="just-for-fun-title">
+          <h2 id="just-for-fun-title">Just for fun</h2>
+          <p>This is a personal, non-commercial project. The ratings are AI models' general impressions, and they can be wrong, outdated or stereotyped. A match says nothing about anyone who has the name. This site isn't affiliated with the SSA, NVİ or TÜİK.</p>
+        </section>
+      </div>
+      <div data-explanation-copy="tr" lang="tr" hidden>
+        <section class="explanation" aria-labelledby="how-it-works-tr">
+          <h2 id="how-it-works-tr">Nasıl çalışıyor?</h2>
+          <p>namefeel, diğer ülkede aynı toplumsal konumdaki ismi bulur: oradaki insanlarda benzer bir izlenim bırakacak bir isim. İsmin anlamına, kökenine, kulağa nasıl geldiğine ya da nasıl yazıldığına bakmaz.</p>
+          <p>Yapay zeka dil modelleri her ismi kendi ülkesinde genellikle nasıl algılandığına göre puanladı. Yaygınlık ve dönem bilgisi resmi kayıtlardan geldi: ABD Sosyal Güvenlik İdaresi'nin (SSA) bebek ismi verileri ile NVİ ve TÜİK'in isim listeleri. Türkiye isim listesini oluştururken names-dataset ve Wikidata'dan da yararlanıldı. Bir ismin eşleşmeleri, diğer ülkede puanları ve açıklamaları en yakın olan isimlerdir.</p>
+        </section>
+        <section class="explanation" aria-labelledby="just-for-fun-tr">
+          <h2 id="just-for-fun-tr">Sadece eğlence için</h2>
+          <p>Bu, ticari olmayan kişisel bir projedir. Puanlar yapay zeka modellerinin genel izlenimleridir; yanlış, güncelliğini yitirmiş ya da kalıp yargılara dayalı olabilir. Bir eşleşme, o ismi taşıyan kimse hakkında bir şey söylemez. Bu site SSA, NVİ ya da TÜİK ile bağlantılı değildir.</p>
+        </section>
+      </div>
+    </div>
+    <section class="explanation planned" data-explanation-copy="en" aria-labelledby="planned-title">
+      <h2 id="planned-title">More countries</h2>
+      <p>France, Spain, and Italy are planned.</p>
+      <p>If you’re a native French, Spanish, or Italian speaker and would like to help, please contact me.</p>
+    </section>
+  </main>
+  <script>
+    'use strict';
+
+    const translations = {
+      en: {
+        title: 'namefeel · US and Turkish name matches',
+        description: 'Find first names with similar social associations in Turkey and the United States.',
+        intro: 'Explore how first names are perceived in the United States and Turkey.',
+        language: 'Page language', search: 'Find name matches', suggestions: 'Name suggestions',
+        countryLabel: 'Name is from', tr: 'Turkey', us: 'US', firstName: 'First name', find: 'Find matches',
+        matchFor: 'Match for', matches: 'Matches', default: 'Default', F: 'Female', M: 'Male',
+        example: { TR: 'e.g. Mehmet', US: 'e.g. John' },
+        heading: name => 'Matches for ' + name,
+        loading: 'Loading name data…',
+        empty: 'Enter a first name to find matches.',
+        missing: (name, country) => '“' + name + '” is not in the database for ' +
+          (country === 'TR' ? 'Turkey' : 'the United States') + '. Try one of these spellings.',
+        noMatches: 'There are no eligible matches for this selection.',
+        unavailable: 'Name data is unavailable. Try reloading the page.'
+      },
+      tr: {
+        title: 'namefeel · ABD ve Türkiye isim eşleşmeleri',
+        description: 'Türkiye ve ABD’de benzer izlenimler bırakan isimleri bulun.',
+        intro: 'ABD ve Türkiye’de isimlerin nasıl algılandığını keşfedin.',
+        language: 'Sayfa dili', search: 'İsim eşleşmesi bul', suggestions: 'İsim önerileri',
+        countryLabel: 'İsmin kullanıldığı ülke', tr: 'Türkiye', us: 'ABD', firstName: 'İsim', find: 'Eşleşme bul',
+        matchFor: 'Eşleşme tercihi', matches: 'Eşleşmeler', default: 'Varsayılan', F: 'Kadın', M: 'Erkek',
+        example: { TR: 'ör. Mehmet', US: 'ör. John' },
+        heading: name => name + ' için eşleşmeler',
+        loading: 'İsimler yükleniyor…',
+        empty: 'Eşleşme bulmak için bir isim girin.',
+        missing: (name, country) => '“' + name + '” ' + (country === 'TR' ? 'Türkiye' : 'ABD') +
+          ' listesinde yok. Bu yazımlardan birini deneyin.',
+        noMatches: 'Bu seçim için uygun bir eşleşme yok.',
+        unavailable: 'İsimler yüklenemedi. Sayfayı yeniden yüklemeyi deneyin.'
+      }
+    };
+    const el = id => document.getElementById(id);
+    const languageButtons = document.querySelectorAll('[data-language]');
+    const explanationCopy = document.querySelectorAll('[data-explanation-copy]');
+    const form = el('search');
+    const nameInput = el('name');
+    const listbox = el('suggestions');
+    const sexSelect = el('sex');
+    const status = el('status');
+    const cards = el('cards');
+    const spellingList = el('spelling-list');
+    const resultHeading = el('result-heading');
+    let byCountry;
+    let matchesByCountry;
+    let selection;
+    let suggestions = [];
+    let focusIndex = -1;
+    let words = translations.en;
+    let notice = ['loading'];
+
+    function showNotice(key, ...args) {
+      notice = [key, ...args];
+      const text = words[key];
+      status.textContent = typeof text === 'function' ? text(...args) : text ?? '';
+    }
+
+    function setLanguage(language) {
+      words = translations[language];
+      document.documentElement.lang = language;
+      document.title = words.title;
+      document.querySelector('meta[name="description"]').content = words.description;
+      for (const item of document.querySelectorAll('[data-text]')) {
+        item.textContent = words[item.dataset.text];
+      }
+      for (const item of document.querySelectorAll('[data-aria]')) {
+        item.setAttribute('aria-label', words[item.dataset.aria]);
+      }
+      for (const button of languageButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.language === language));
+      }
+      for (const copy of explanationCopy) {
+        copy.hidden = copy.dataset.explanationCopy !== language;
+      }
+      nameInput.placeholder = words.example[country()];
+      if (selection) {
+        const sex = sexSelect.value;
+        setSexOptions(selection, sex);
+        render(selection, sex);
+      } else {
+        showNotice(...notice);
+      }
+    }
+
+    function node(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text !== undefined) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function fold(value) {
+      return value.replaceAll('ı', 'i').normalize('NFKD')
+        .replace(/[\p{Mark}\p{Dash_Punctuation}\s]/gu, '').toLowerCase();
+    }
+
+    function country() {
+      return form.elements.country.value;
+    }
+
+    function dismissSuggestions() {
+      suggestions = [];
+      focusIndex = -1;
+      listbox.replaceChildren();
+      listbox.hidden = true;
+      nameInput.setAttribute('aria-expanded', 'false');
+      nameInput.removeAttribute('aria-activedescendant');
+    }
+
+    function distance(a, b) {
+      let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 0; i < a.length; i++) {
+        const current = [i + 1];
+        for (let j = 0; j < b.length; j++) {
+          current.push(Math.min(
+            current[j] + 1, previous[j + 1] + 1, previous[j] + Number(a[i] !== b[j])
+          ));
+        }
+        previous = current;
+      }
+      return previous[b.length];
+    }
+
+    function nearest(text) {
+      return byCountry[country()].map(profile => ({
+        profile,
+        distance: Math.min(...profile.search_keys.map(key => distance(text, key)))
+      })).sort((a, b) => a.distance - b.distance || a.profile.display_name.localeCompare(b.profile.display_name))
+        .slice(0, 5).map(item => item.profile);
+    }
+
+    function suggest() {
+      const key = fold(nameInput.value);
+      dismissSuggestions();
+      if (!matchesByCountry || !key) return;
+      suggestions = byCountry[country()].filter(profile =>
+        profile.search_keys.some(candidate => candidate.startsWith(key))
+      ).slice(0, 7);
+      if (!suggestions.length) return;
+      suggestions.forEach((profile, index) => {
+        const option = node('li', profile.display_name);
+        option.id = 'suggestion-' + index;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => choose(profile));
+        listbox.append(option);
+      });
+      listbox.hidden = false;
+      nameInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function choose(profile) {
+      selection = profile;
+      nameInput.value = profile.display_name;
+      dismissSuggestions();
+      setSexOptions(profile, 'default');
+      render(profile, 'default');
+    }
+
+    function setSexOptions(profile, selected) {
+      sexSelect.replaceChildren(new Option(words.default, 'default'));
+      if (profile.sex_options) {
+        for (const sex of ['F', 'M']) {
+          sexSelect.add(new Option(words[sex], sex));
+        }
+      }
+      el('sex-field').hidden = !profile.sex_options;
+      sexSelect.value = selected;
+    }
+
+    function render(profile, sex) {
+      const matches = matchesByCountry[country()][profile.display_name][sex];
+      resultHeading.hidden = false;
+      spellingList.hidden = true;
+      el('result-title').textContent = words.heading(profile.display_name);
+      cards.replaceChildren();
+      status.classList.remove('sr-only');
+      showNotice(matches.length ? null : 'noMatches');
+      for (const name of matches) {
+        cards.append(node('div', name, 'match-name'));
+      }
+    }
+
+    function resetResults() {
+      selection = undefined;
+      resultHeading.hidden = true;
+      el('sex-field').hidden = true;
+      cards.replaceChildren();
+      spellingList.replaceChildren();
+      spellingList.hidden = true;
+      status.classList.remove('sr-only');
+      showNotice(null);
+    }
+
+    function search() {
+      dismissSuggestions();
+      if (!matchesByCountry) return;
+      const key = fold(nameInput.value);
+      const candidates = byCountry[country()].filter(profile => profile.search_keys.includes(key));
+      const typed = nameInput.value.trim().normalize('NFC');
+      const found = candidates.find(profile => profile.display_name === typed)
+        ?? candidates.find(profile => /[\s\p{Dash_Punctuation}]/u.test(profile.display_name))
+        ?? candidates[0];
+      if (found) {
+        choose(found);
+        return;
+      }
+      resetResults();
+      if (!key) {
+        showNotice('empty');
+        return;
+      }
+      showNotice('missing', nameInput.value.trim(), country());
+      for (const profile of nearest(key)) {
+        const button = node('button', profile.display_name);
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          choose(profile);
+          nameInput.focus();
+        });
+        spellingList.append(button);
+      }
+      spellingList.hidden = false;
+    }
+
+    nameInput.addEventListener('input', suggest);
+    nameInput.addEventListener('focus', () => {
+      if (!selection || fold(nameInput.value) !== fold(selection.display_name)) suggest();
+    });
+    nameInput.addEventListener('blur', dismissSuggestions);
+    nameInput.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        dismissSuggestions();
+        return;
+      }
+      if (event.key === 'Enter' && focusIndex >= 0) {
+        event.preventDefault();
+        choose(suggestions[focusIndex]);
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (!suggestions.length) suggest();
+      if (!suggestions.length) return;
+      event.preventDefault();
+      const length = suggestions.length;
+      focusIndex = (focusIndex + (event.key === 'ArrowDown' ? 1 : focusIndex < 0 ? length : -1) + length) % length;
+      for (let i = 0; i < length; i++) listbox.children[i].setAttribute('aria-selected', String(i === focusIndex));
+      const active = listbox.children[focusIndex];
+      nameInput.setAttribute('aria-activedescendant', active.id);
+      active.scrollIntoView({ block: 'nearest' });
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      search();
+    });
+    form.querySelectorAll('input[name="country"]').forEach(radio => radio.addEventListener('change', () => {
+      dismissSuggestions();
+      resetResults();
+      nameInput.value = '';
+      nameInput.placeholder = words.example[country()];
+    }));
+    sexSelect.addEventListener('change', () => {
+      if (selection) render(selection, sexSelect.value);
+    });
+    for (const button of languageButtons) {
+      button.addEventListener('click', () => setLanguage(button.dataset.language));
+    }
+    setLanguage(/^tr(?:-|$)/i.test(navigator.language) ? 'tr' : 'en');
+
+    async function load(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error();
+      return response.json();
+    }
+    Promise.all([load('./data/profiles.json'), load('./data/matches.json')]).then(([profilesByCountry, matches]) => {
+      byCountry = profilesByCountry;
+      for (const profiles of Object.values(byCountry)) {
+        profiles.sort((a, b) => a.display_name.localeCompare(b.display_name));
+      }
+      matchesByCountry = matches;
+      el('submit').disabled = false;
+      showNotice(null);
+    }).catch(() => {
+      showNotice('unavailable');
+    });
+  </script>
+</body>
+</html>
